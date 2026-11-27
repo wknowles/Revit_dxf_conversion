@@ -45,6 +45,12 @@ Editing node connections changes almost nothing; edit the Python code.
 - The linked CAD must match the DXF extents. After linking, the script
   compares `$EXTMIN`/`$EXTMAX` scaled by `$INSUNITS` with the link bounding
   box; a mismatch aborts that drawing with a re-export message.
+- After linking, every layer used by the DXF is compared with the categories
+  Revit created on the link. Missing layers are logged with a warning; they
+  are not displayed by Revit. Non-ASCII layer names are logged.
+- The link is moved to `Floor Level` plus
+  `LINKED_CAD_LEVEL_OFFSET_MILLIMETRES` (default 10 mm) so a floor slab at
+  the same elevation cannot hide the underlay.
 - `$INSUNITS` is required in the DXF (0/unitless is rejected). The DWG must
   have wall polylines on `Expo_BoothOutline` and `TEXT` entities on
   `Expo_BoothNumber` (required; one room per text entity).
