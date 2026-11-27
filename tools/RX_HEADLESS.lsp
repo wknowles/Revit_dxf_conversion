@@ -1,6 +1,6 @@
 ;;; RX_HEADLESS.lsp
 ;;; Convert a drawing: audit -> rename non-ASCII layers -> save DWG ->
-;;; export a 2018 DXF.
+;;; export a DXF twin.
 ;;;
 ;;; Three ways to run, none of which needs PowerShell:
 ;;;
@@ -58,16 +58,19 @@
   ;; 3. Save the audited/renamed DWG in place.
   (command "_.QSAVE")
 
-  ;; 4. Export the 2018 DXF twin next to the DWG.
+  ;; 4. Export the DXF twin next to the DWG. Accept the accuracy default so
+  ;;    DXFOUT writes immediately; the version is the current default
+  ;;    (usually the AutoCAD release format). The graph accepts any R2000+.
   (setq dxf (rx:dxf-path))
   (if (findfile dxf)
     (vl-file-delete dxf))
   (princ (strcat "\nRX: writing DXF " dxf))
-  (command "_.DXFOUT" dxf "Version" "2018")
+  (command "_.DXFOUT" dxf "")
 
   (if (findfile dxf)
     (princ (strcat "\nRX:CONVERT-ONE wrote " dxf))
-    (princ "\nRX:CONVERT-ONE: DXFOUT did not produce the DXF"))
+    (princ (strcat "\nRX:CONVERT-ONE: DXFOUT did not produce " dxf
+                   " - check the DXFOUT prompt sequence")))
   (princ))
 
 ;; Typing a bare function name at the command line does nothing; this makes

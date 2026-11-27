@@ -91,7 +91,7 @@ Each route runs `tools/RX_HEADLESS.lsp`:
 1. `AUDIT` and fix errors,
 2. rename layers to ASCII with `tools/RXLAYERSANITISE.lsp` (ActiveX-free),
 3. save the DWG in place with `QSAVE`,
-4. export a 2018 DXF twin beside it.
+4. export a DXF twin beside it (current `DXFOUT` default version).
 
 That produces the DWG/DXF pair the graph expects, with layer names that
 Revit's CAD translator handles. `QSAVE` overwrites the source DWG; replace it
