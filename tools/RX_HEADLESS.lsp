@@ -5,7 +5,7 @@
 ;;; Three ways to run, none of which needs PowerShell:
 ;;;
 ;;;   1. Manually in AutoCAD:
-;;;        APPLOAD this file, open a DWG, type RX:CONVERT-ONE.
+;;;        APPLOAD this file, open a DWG, type RXCONVERTONE.
 ;;;
 ;;;   2. Folder batch inside AutoCAD:
 ;;;        APPLOAD this file, type RXWRITESCR and choose the DWG folder,
@@ -63,6 +63,11 @@
     (princ (strcat "\nRX:CONVERT-ONE wrote " dxf))
     (princ "\nRX:CONVERT-ONE: DXFOUT did not produce the DXF"))
   (princ))
+
+;; Typing a bare function name at the command line does nothing; this makes
+;; the same work available as a real command.
+(defun c:RXCONVERTONE ( / )
+  (RX:CONVERT-ONE))
 
 ;; ---------------------------------------------------------------------------
 ;; Folder batch without PowerShell

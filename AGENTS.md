@@ -70,13 +70,14 @@ Editing node connections changes almost nothing; edit the Python code.
 Pick whichever route your machine allows; none of them needs PowerShell.
 
 **In AutoCAD, one drawing at a time.** `APPLOAD tools/RX_HEADLESS.lsp`, open a
-DWG, run `RX:CONVERT-ONE`.
+DWG, run `RXCONVERTONE`.
 
 **In AutoCAD, whole folder.** `APPLOAD tools/RX_HEADLESS.lsp`, run
 `RXWRITESCR` and give it the DWG folder. It writes `rx_batch.scr` in that
 folder. Run `SCRIPT`, choose that file, and AutoCAD opens each DWG, runs
 `RX:CONVERT-ONE` and closes it. Start from a new, unmodified drawing so the
-first `OPEN` does not prompt to save.
+first `OPEN` does not prompt to save. `RXWRITESCR` is non-recursive: point it
+at the folder that directly contains the `.dwg` files.
 
 **Headless with accoreconsole.** `tools/convert-folder.ps1` loops
 `accoreconsole.exe` over a folder when PowerShell is allowed. For one file:
