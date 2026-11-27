@@ -21,8 +21,9 @@ Editing node connections changes almost nothing; edit the Python code.
   twice in one session.
 - Revit 2027 `ElementId` uses `.Value`, not `.IntegerValue`. Use the existing
   helpers instead of reading either directly.
-- Preserve the Dynamo input order: `IN[0]` template `.rte`, `IN[1]` DXF
-  folder, `IN[2]` output folder, `IN[3]` master price lookup CSV.
+- Preserve the Dynamo input order: `IN[0]` template `.rte`, `IN[1]` input
+  folder (DWG + DXF twins), `IN[2]` output folder, `IN[3]` master price
+  lookup CSV.
 
 ## Runtime requirements (hardcoded names)
 
@@ -31,10 +32,23 @@ Editing node connections changes almost nothing; edit the Python code.
 - Template must contain level `Floor Level`; non-template floor plans
   `Floor Plan`, `Price Zones`, `Stand Plots`; wall types `Open Wall - RX`
   and `Closed Wall - RX`.
-- Each input DXF must be ASCII, declare `$INSUNITS` (0/unitless is rejected),
-  have wall polylines on `Expo_BoothOutline`, and `TEXT` entities on
+- The input folder contains one `<name>.dwg` per drawing and a
+  `<name>.dxf` twin with the same stem in the same folder. The DWG is
+  linked into Revit and supplies the CAD geometry and layer names. The DXF
+  is parsed as text only and supplies `$INSUNITS`, `$EXTMIN`/`$EXTMAX` and
+  the `Expo_BoothNumber` `TEXT` records. The DXF is never imported into
+  Revit, so its layer names may contain any characters.
+- A DWG without a DXF twin, or with a twin meaningfully older than the DWG
+  (more than `DXF_TWIN_MTIME_MARGIN_SECONDS`, to absorb copy order), fails
+  that drawing before any Revit work starts (per-file failure, batch
+  continues).
+- The linked CAD must match the DXF extents. After linking, the script
+  compares `$EXTMIN`/`$EXTMAX` scaled by `$INSUNITS` with the link bounding
+  box; a mismatch aborts that drawing with a re-export message.
+- `$INSUNITS` is required in the DXF (0/unitless is rejected). The DWG must
+  have wall polylines on `Expo_BoothOutline` and `TEXT` entities on
   `Expo_BoothNumber` (required; one room per text entity).
-- Each DXF expects a sidecar `<same basename>.csv` in the same folder:
+- Each pair expects a sidecar `<same stem>.csv` in the same folder:
   required `Number` column matched to `Room.Number`; every other header is
   a room parameter name.
 - The master lookup CSV requires `Current` and `New` columns, mapped into
@@ -49,14 +63,15 @@ Editing node connections changes almost nothing; edit the Python code.
 - There is no way to test without Revit. To verify, open Revit, load the
   `.dyn` in Dynamo, set the four inputs, and run. A syntax-only check:
   extract the code and run `python3 -m py_compile` (imports won't execute).
-- Writes `<dxf basename>.rvt` plus `DXF_to_RVT_<timestamp>.log` and
+- Writes `<dwg basename>.rvt` plus `DXF_to_RVT_<timestamp>.log` and
   `conversion_issues_<date>_<HHMM>.csv` to the output folder.
-- All `.dxf` files in the input folder are processed sorted
+- All `.dwg` files in the input folder are processed sorted
   case-insensitively. A per-file failure is logged and the batch continues;
   setup errors (bad template/lookup/output) abort the batch.
-- Pipeline order: walls from `Expo_BoothOutline` -> rooms numbered from
-  `Expo_BoothNumber` -> room tags -> sidecar CSV parameters -> re-apply
-  small-square `Custom Area` -> reclassify walls to `Closed Wall - RX`
-  where rooms exist on both sides -> DXF layer visibility -> save/close.
+- Pipeline order: link DWG and verify against the DXF extents -> walls from
+  `Expo_BoothOutline` -> rooms numbered from `Expo_BoothNumber` -> room tags
+  -> sidecar CSV parameters -> re-apply small-square `Custom Area` ->
+  reclassify walls to `Closed Wall - RX` where rooms exist on both sides ->
+  CAD layer visibility -> save/close.
 - Input defaults in the graph are generic `C:\Path\To\...` placeholders.
   Set all four inputs at run time; never commit real or company paths.

@@ -1,0 +1,18 @@
+# CAD inputs and DXF twins (kept locally, never committed)
+*.dwg
+*.dxf
+*.dwf
+*.dwfx
+
+# Revit documents and outputs
+*.rvt
+*.rfa
+*.rte
+*.log
+conversion_issues_*.csv
+
+# OS / application noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.bak
