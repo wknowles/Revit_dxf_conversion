@@ -43,11 +43,10 @@ Editing node connections changes almost nothing; edit the Python code.
   that drawing before any Revit work starts (per-file failure, batch
   continues).
 - After linking, the script compares the DXF's `$EXTMIN`/`$EXTMAX` (scaled by
-  `$INSUNITS`) with the link bounding box. That metadata can be stale or
-  exclude objects, so a small difference only warns. A gross mismatch (more
-  than `PAIRING_EXTENT_HARD_TOLERANCE`, 5% of the larger dimension, or 0.5 m)
-  aborts that drawing. More than 5 and 10% of used DXF layers absent from the
-  link also aborts.
+  `$INSUNITS`) with the link bounding box. That metadata can be stale, exclude
+  objects, or include 3D content, so extent differences only warn. Pairing is
+  decided by the layer audit: more than 5 and 10% of used DXF layers absent
+  from the link aborts that drawing.
 - After linking, every layer used by the DXF is compared with the categories
   Revit created on the link. Non-ASCII names are logged; missing layers are
   logged, and more than 5 and 10% of used layers missing aborts the drawing.
