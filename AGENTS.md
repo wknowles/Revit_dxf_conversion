@@ -48,9 +48,10 @@ Editing node connections changes almost nothing; edit the Python code.
 - `$INSUNITS` is required in the DXF (0/unitless is rejected). The DWG must
   have wall polylines on `Expo_BoothOutline` and `TEXT` entities on
   `Expo_BoothNumber` (required; one room per text entity).
-- Each pair expects a sidecar `<same stem>.csv` in the same folder:
-  required `Number` column matched to `Room.Number`; every other header is
-  a room parameter name.
+- The sidecar `<same stem>.csv` is optional. If present, its required
+  `Number` column is matched to `Room.Number` and every other header is a
+  room parameter name. If absent, the step is skipped with one informational
+  log line and no QA issue.
 - The master lookup CSV requires `Current` and `New` columns, mapped into
   the `Product Code` parameter. Conflicting or half-empty rows abort setup.
 - Units: Revit API is internal feet. Metric constants are metres converted
@@ -72,6 +73,7 @@ Editing node connections changes almost nothing; edit the Python code.
   `Expo_BoothOutline` -> rooms numbered from `Expo_BoothNumber` -> room tags
   -> sidecar CSV parameters -> re-apply small-square `Custom Area` ->
   reclassify walls to `Closed Wall - RX` where rooms exist on both sides ->
-  CAD layer visibility -> save/close.
+  show the CAD link and its layers in floor plans and 3D views (hiding
+  `Expo_*` layers) -> save/close.
 - Input defaults in the graph are generic `C:\Path\To\...` placeholders.
   Set all four inputs at run time; never commit real or company paths.
