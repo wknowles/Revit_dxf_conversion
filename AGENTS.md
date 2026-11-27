@@ -73,11 +73,14 @@ Pick whichever route your machine allows; none of them needs PowerShell.
 DWG, run `RXCONVERTONE`.
 
 **In AutoCAD, whole folder.** `APPLOAD tools/RX_HEADLESS.lsp`, run
-`RXWRITESCR` and give it the DWG folder. It writes `rx_batch.scr` in that
-folder. Run `SCRIPT`, choose that file, and AutoCAD opens each DWG, runs
+`RXWRITESCR`. It asks for the DWG folder and the folder containing
+`RX_HEADLESS.lsp`, then writes `rx_batch.scr` in the DWG folder. Run
+`SCRIPT`, choose that file, and AutoCAD opens each DWG, runs
 `RX:CONVERT-ONE` and closes it. Start from a new, unmodified drawing so the
 first `OPEN` does not prompt to save. `RXWRITESCR` is non-recursive: point it
-at the folder that directly contains the `.dwg` files.
+at the folder that directly contains the `.dwg` files. Each opened drawing
+loads `RX_HEADLESS.lsp` from the tools folder you gave it, so the batch fails
+loudly with `RX ERROR:` if that path is wrong.
 
 **Headless with accoreconsole.** `tools/convert-folder.ps1` loops
 `accoreconsole.exe` over a folder when PowerShell is allowed. For one file:
