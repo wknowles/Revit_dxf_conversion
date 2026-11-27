@@ -1,0 +1,8 @@
+; rx_convert_one.scr
+; Run by accoreconsole once per drawing:
+;   accoreconsole.exe /i "drawing.dwg" /s "rx_convert_one.scr"
+;
+; Adjust the load path to the folder that contains RX_HEADLESS.lsp.
+
+(load "C:/tools/RX_HEADLESS.lsp")
+(RX:CONVERT-ONE)

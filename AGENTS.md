@@ -65,6 +65,25 @@ Editing node connections changes almost nothing; edit the Python code.
   Undersized 1x1 ft stands are expanded to 2x2 ft geometry while `Custom
   Area` is kept at 1.0 sq ft.
 
+## Headless DWG preparation (optional)
+
+`tools/convert-folder.ps1` runs `accoreconsole.exe` over every `.dwg` in a
+folder (Windows, full AutoCAD). For each drawing `tools/RX_HEADLESS.lsp`:
+
+1. runs `AUDIT` and fixes errors,
+2. renames layers to ASCII with `tools/RXLAYERSANITISE.lsp` (ActiveX-free),
+3. saves the DWG in place with `QSAVE`,
+4. exports a 2018 DXF twin beside it.
+
+That produces the DWG/DXF pair the graph expects, with layer names that
+Revit's CAD translator handles. `QSAVE` overwrites the source DWG; replace it
+with `SAVEAS` if the originals must be kept. Edit `*rx-tools-dir*` in
+`RX_HEADLESS.lsp` and the `(load ...)` path in `rx_convert_one.scr` for your
+machine.
+
+The sanitiser is also loadable in AutoCAD with `APPLOAD` followed by
+`RXSANITISELAYERS`. It uses `tblnext` and `-RENAME`, not ActiveX.
+
 ## Running and output
 
 - There is no way to test without Revit. To verify, open Revit, load the
