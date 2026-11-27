@@ -42,12 +42,15 @@ Editing node connections changes almost nothing; edit the Python code.
   (more than `DXF_TWIN_MTIME_MARGIN_SECONDS`, to absorb copy order), fails
   that drawing before any Revit work starts (per-file failure, batch
   continues).
-- The linked CAD must match the DXF extents. After linking, the script
-  compares `$EXTMIN`/`$EXTMAX` scaled by `$INSUNITS` with the link bounding
-  box; a mismatch aborts that drawing with a re-export message.
+- After linking, the script compares the DXF's `$EXTMIN`/`$EXTMAX` (scaled by
+  `$INSUNITS`) with the link bounding box. That metadata can be stale or
+  exclude objects, so a small difference only warns. A gross mismatch (more
+  than `PAIRING_EXTENT_HARD_TOLERANCE`, 5% of the larger dimension, or 0.5 m)
+  aborts that drawing. More than 5 and 10% of used DXF layers absent from the
+  link also aborts.
 - After linking, every layer used by the DXF is compared with the categories
-  Revit created on the link. Missing layers are logged with a warning; they
-  are not displayed by Revit. Non-ASCII layer names are logged.
+  Revit created on the link. Non-ASCII names are logged; missing layers are
+  logged, and more than 5 and 10% of used layers missing aborts the drawing.
 - The link is moved to `Floor Level` plus
   `LINKED_CAD_LEVEL_OFFSET_MILLIMETRES` (default 10 mm) so a floor slab at
   the same elevation cannot hide the underlay.
