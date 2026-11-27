@@ -67,13 +67,27 @@ Editing node connections changes almost nothing; edit the Python code.
 
 ## Headless DWG preparation (optional)
 
-`tools/convert-folder.ps1` runs `accoreconsole.exe` over every `.dwg` in a
-folder (Windows, full AutoCAD). For each drawing `tools/RX_HEADLESS.lsp`:
+Pick whichever route your machine allows; none of them needs PowerShell.
 
-1. runs `AUDIT` and fixes errors,
-2. renames layers to ASCII with `tools/RXLAYERSANITISE.lsp` (ActiveX-free),
-3. saves the DWG in place with `QSAVE`,
-4. exports a 2018 DXF twin beside it.
+**In AutoCAD, one drawing at a time.** `APPLOAD tools/RX_HEADLESS.lsp`, open a
+DWG, run `RX:CONVERT-ONE`.
+
+**In AutoCAD, whole folder.** `APPLOAD tools/RX_HEADLESS.lsp`, run
+`RXWRITESCR` and give it the DWG folder. It writes `rx_batch.scr` in that
+folder. Run `SCRIPT`, choose that file, and AutoCAD opens each DWG, runs
+`RX:CONVERT-ONE` and closes it. Start from a new, unmodified drawing so the
+first `OPEN` does not prompt to save.
+
+**Headless with accoreconsole.** `tools/convert-folder.ps1` loops
+`accoreconsole.exe` over a folder when PowerShell is allowed. For one file:
+`accoreconsole.exe /i "drawing.dwg" /s "tools/rx_convert_one.scr"`.
+
+Each route runs `tools/RX_HEADLESS.lsp`:
+
+1. `AUDIT` and fix errors,
+2. rename layers to ASCII with `tools/RXLAYERSANITISE.lsp` (ActiveX-free),
+3. save the DWG in place with `QSAVE`,
+4. export a 2018 DXF twin beside it.
 
 That produces the DWG/DXF pair the graph expects, with layer names that
 Revit's CAD translator handles. `QSAVE` overwrites the source DWG; replace it
