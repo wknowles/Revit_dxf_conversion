@@ -2,11 +2,15 @@
 
 ## What this repo is
 
-A single Dynamo graph, `00.00 DXF-to-Revit Conversion.dyn`. There is no
-package, build, test suite, lint config, or CI. All conversion
-logic lives in one embedded Python node (PythonNet3/CPython3), not in the
-visible graph wiring: 4 input nodes -> Python node `Nodes[0].Code` -> Watch.
-Editing node connections changes almost nothing; edit the Python code.
+A Dynamo graph, `00.00 DXF-to-Revit Conversion.dyn`, plus AutoCAD helper
+scripts in `tools/`. There is no package, build, test suite, lint config, or
+CI. All conversion logic lives in one embedded Python node
+(PythonNet3/CPython3), not in the visible graph wiring: 4 input nodes ->
+Python node `Nodes[0].Code` -> Watch. Editing node connections changes almost
+nothing; edit the Python code.
+
+`*.dwg`, `*.dxf`, `*.rvt`, logs and QA CSVs are gitignored; sample drawings
+and generated output stay local.
 
 ## Editing the .dyn
 
@@ -23,7 +27,7 @@ Editing node connections changes almost nothing; edit the Python code.
   helpers instead of reading either directly.
 - Preserve the Dynamo input order: `IN[0]` template `.rte`, `IN[1]` input
   folder (DWG + DXF twins), `IN[2]` output folder, `IN[3]` master price
-  lookup CSV.
+  lookup CSV (the `Master Price Zones` input node).
 
 ## Runtime requirements (hardcoded names)
 
@@ -33,28 +37,33 @@ Editing node connections changes almost nothing; edit the Python code.
   `Floor Plan`, `Price Zones`, `Stand Plots`; wall types `Open Wall - RX`
   and `Closed Wall - RX`.
 - The input folder contains one `<name>.dwg` per drawing and a
-  `<name>.dxf` twin with the same stem in the same folder. The DWG is
-  linked into Revit and supplies the CAD geometry and layer names. The DXF
-  is parsed as text only and supplies `$INSUNITS`, `$EXTMIN`/`$EXTMAX` and
-  the `Expo_BoothNumber` `TEXT` records. The DXF is never imported into
-  Revit, so its layer names may contain any characters.
+  `<name>.dxf` twin with the same stem in the same folder (stem matching is
+  case-insensitive). The DWG is linked into Revit and supplies the CAD
+  geometry and layer names. The DXF is parsed as text only and supplies
+  `$INSUNITS`, `$EXTMIN`/`$EXTMAX`, the used layer names and the
+  `Expo_BoothNumber` `TEXT` records. The DXF is never imported into Revit,
+  so its layer names may contain any characters.
 - A DWG without a DXF twin, or with a twin meaningfully older than the DWG
   (more than `DXF_TWIN_MTIME_MARGIN_SECONDS`, to absorb copy order), fails
   that drawing before any Revit work starts (per-file failure, batch
   continues).
-- After linking, the script compares the DXF's `$EXTMIN`/`$EXTMAX` (scaled by
-  `$INSUNITS`) with the link bounding box. That metadata can be stale, exclude
-  objects, or include 3D content, so extent differences only warn. Pairing is
-  decided by the layer audit: more than 5 and 10% of used DXF layers absent
-  from the link aborts that drawing.
-- After linking, every layer used by the DXF is compared with the categories
-  Revit created on the link. Non-ASCII names are logged; missing layers are
-  logged, and more than 5 and 10% of used layers missing aborts the drawing.
+- After linking, the script audits the link: every layer used by the DXF is
+  compared with the categories Revit created. Non-ASCII names are logged;
+  missing layers are logged, and more than 5 and 10% of used layers missing
+  aborts that drawing. This layer audit is the pairing check.
+- The DXF's `$EXTMIN`/`$EXTMAX` (scaled by `$INSUNITS`) is compared with the
+  link bounding box for information only. That metadata can be stale, exclude
+  objects, or include 3D content, so a difference only warns and never
+  aborts.
 - The link is moved to `Floor Level` plus
   `LINKED_CAD_LEVEL_OFFSET_MILLIMETRES` (default 10 mm) so a floor slab at
   the same elevation cannot hide the underlay.
+- The DWG is linked rather than imported, so each RVT references the DWG
+  path. Moving or deleting the input folder breaks the underlay.
+  `IMPORT_MODE` is `"link"`; the code also supports `"import"` but the
+  workflow assumes a link. Existing RVTs are overwritten.
 - `$INSUNITS` is required in the DXF (0/unitless is rejected). The DWG must
-  have wall polylines on `Expo_BoothOutline` and `TEXT` entities on
+  have wall geometry on `Expo_BoothOutline` and `TEXT` entities on
   `Expo_BoothNumber` (required; one room per text entity).
 - The sidecar `<same stem>.csv` is optional. If present, its required
   `Number` column is matched to `Room.Number` and every other header is a
@@ -66,6 +75,9 @@ Editing node connections changes almost nothing; edit the Python code.
   with `UnitUtils`; geometry and `Custom Area` values are square feet.
   Undersized 1x1 ft stands are expanded to 2x2 ft geometry while `Custom
   Area` is kept at 1.0 sq ft.
+- Wall creation and open/closed classification are failure-isolated. A wall
+  that Revit refuses to create or retype is skipped and named in the log;
+  the drawing still saves its RVT.
 
 ## Headless DWG preparation (optional)
 
@@ -91,7 +103,9 @@ loudly with `RX ERROR:` if that path is wrong.
 Each route runs `tools/RX_HEADLESS.lsp`:
 
 1. `AUDIT` and fix errors,
-2. rename layers to ASCII with `tools/RXLAYERSANITISE.lsp` (ActiveX-free),
+2. rename layers to ASCII with `tools/RXLAYERSANITISE.lsp` (allowed
+   characters are `A-Z a-z 0-9`, space, `_`, `-` and `$`; anything else
+   becomes `_`, and collisions get `_2`, `_3`, ...),
 3. save the DWG in place with `QSAVE`,
 4. export a DXF twin beside it (current `DXFOUT` default version).
 
@@ -101,24 +115,31 @@ with `SAVEAS` if the originals must be kept. Edit `*rx-tools-dir*` in
 `RX_HEADLESS.lsp` and the `(load ...)` path in `rx_convert_one.scr` for your
 machine.
 
+`tools/rx_convert_one.scr` is the committed accoreconsole script.
+`rx_batch.scr` is generated by `RXWRITESCR` in the DWG folder and is not
+tracked.
+
 The sanitiser is also loadable in AutoCAD with `APPLOAD` followed by
 `RXSANITISELAYERS`. It uses `tblnext` and `-RENAME`, not ActiveX.
 
 ## Running and output
 
-- There is no way to test without Revit. To verify, open Revit, load the
-  `.dyn` in Dynamo, set the four inputs, and run. A syntax-only check:
-  extract the code and run `python3 -m py_compile` (imports won't execute).
+- Revit behaviour can only be verified in Revit. Syntax is checked with
+  `python3 -m py_compile`, and the pure DXF parsing/geometry functions can be
+  exercised against a sample `.dxf` outside Revit.
 - Writes `<dwg basename>.rvt` plus `DXF_to_RVT_<timestamp>.log` and
   `conversion_issues_<date>_<HHMM>.csv` to the output folder.
 - All `.dwg` files in the input folder are processed sorted
   case-insensitively. A per-file failure is logged and the batch continues;
   setup errors (bad template/lookup/output) abort the batch.
-- Pipeline order: link DWG and verify against the DXF extents -> walls from
-  `Expo_BoothOutline` -> rooms numbered from `Expo_BoothNumber` -> room tags
-  -> sidecar CSV parameters -> re-apply small-square `Custom Area` ->
-  reclassify walls to `Closed Wall - RX` where rooms exist on both sides ->
-  show the CAD link and its layers in floor plans and 3D views (hiding
-  `Expo_*` layers) -> save/close.
+- Pipeline order: link DWG -> layer audit -> extent sanity check (warning)
+  -> align the link to Floor Level -> walls from `Expo_BoothOutline` ->
+  rooms numbered from `Expo_BoothNumber` -> room tags -> sidecar CSV
+  parameters -> re-apply small-square `Custom Area` -> reclassify walls
+  (bisected) -> show the CAD link in floor plans and 3D views (hiding
+  `Expo_*`) -> save/close.
+- The issues CSV only contains drawings whose RVT was saved; failures
+  appear in the log and QA summary. `qa_status` and `qa_notes` are blank
+  placeholders for manual review.
 - Input defaults in the graph are generic `C:\Path\To\...` placeholders.
   Set all four inputs at run time; never commit real or company paths.
